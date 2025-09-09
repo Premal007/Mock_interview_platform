@@ -118,7 +118,15 @@ const Agent = ({
     setCallStatus(CallStatus.CONNECTING);
 
     if (type === "generate") {
-      await vapi.start(process.env.NEXT_PUBLIC_VAPI_WORKFLOW_ID!, {
+      // await vapi.start(process.env.NEXT_PUBLIC_VAPI_WORKFLOW_ID!, {
+      //   variableValues: {
+      //     username: userName,
+      //     userid: userId,
+      //   },
+      // });
+        await vapi.start({
+        assistantId: process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID!,
+        workflowId: process.env.NEXT_PUBLIC_VAPI_WORKFLOW_ID!,
         variableValues: {
           username: userName,
           userid: userId,
@@ -132,7 +140,14 @@ const Agent = ({
           .join("\n");
       }
 
-      await vapi.start(interviewer, {
+      // await vapi.start(interviewer, {
+      //   variableValues: {
+      //     questions: formattedQuestions,
+      //   },
+      // });
+      await vapi.start({
+        assistantId: process.env.NEXT_PUBLIC_VAPI_ASSISTANT_ID!,
+        workflowId: process.env.NEXT_PUBLIC_VAPI_WORKFLOW_ID!,
         variableValues: {
           questions: formattedQuestions,
         },
