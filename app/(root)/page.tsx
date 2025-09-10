@@ -13,6 +13,7 @@ import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
 import InterviewCard from "@/components/InterviewCard";
+import LogoutButton from "@/components/LogoutButton";
 
 import { getCurrentUser } from "@/lib/actions/auth.action";
 import {
@@ -33,6 +34,15 @@ async function Home() {
 
   return (
     <>
+      {/* Header with user info and logout */}
+      <header className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-2xl font-bold">Welcome back, {user?.name}!</h1>
+          <p className="text-gray-600">Ready to practice your interview skills?</p>
+        </div>
+        <LogoutButton />
+      </header>
+
       <section className="card-cta">
         <div className="flex flex-col gap-6 max-w-lg">
           <h2>Get Interview-Ready with AI-Powered Practice & Feedback</h2>

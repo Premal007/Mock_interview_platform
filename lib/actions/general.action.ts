@@ -5,6 +5,13 @@ import { google } from "@ai-sdk/google";
 
 import { db } from "@/firebase/admin";
 import { feedbackSchema } from "@/constants";
+import type { 
+  CreateFeedbackParams, 
+  GetFeedbackByInterviewIdParams, 
+  GetLatestInterviewsParams,
+  Interview,
+  Feedback 
+} from "@/types";
 
 export async function createFeedback(params: CreateFeedbackParams) {
   const { interviewId, userId, transcript, feedbackId } = params;
@@ -17,10 +24,13 @@ export async function createFeedback(params: CreateFeedbackParams) {
       )
       .join("");
 
+    console.log("Starting AI generation for feedback...");
+    console.log("Transcript length:", formattedTranscript.length);
+    console.log("Interview ID:", interviewId);
+    console.log("User ID:", userId);
+
     const { object } = await generateObject({
-      model: google("gemini-2.0-flash-001", {
-        structuredOutputs: false,
-      }),
+      model: google("gemini-2.0-flash-001"),
       schema: feedbackSchema,
       prompt: `
         You are an AI interviewer analyzing a mock interview. Your task is to evaluate the candidate based on structured categories. Be thorough and detailed in your analysis. Don't be lenient with the candidate. If there are mistakes or areas for improvement, point them out.
@@ -37,6 +47,9 @@ export async function createFeedback(params: CreateFeedbackParams) {
       system:
         "You are a professional interviewer analyzing a mock interview. Your task is to evaluate the candidate based on structured categories",
     });
+
+    console.log("AI generation completed successfully");
+    console.log("Generated object:", JSON.stringify(object, null, 2));
 
     const feedback = {
       interviewId: interviewId,
@@ -62,6 +75,13 @@ export async function createFeedback(params: CreateFeedbackParams) {
     return { success: true, feedbackId: feedbackRef.id };
   } catch (error) {
     console.error("Error saving feedback:", error);
+    console.error("Error details:", {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined,
+      interviewId,
+      userId,
+      transcriptLength: transcript.length
+    });
     return { success: false };
   }
 }

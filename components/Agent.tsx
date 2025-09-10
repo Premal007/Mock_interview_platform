@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { vapi } from "@/lib/vapi.sdk";
 import { interviewer } from "@/constants";
 import { createFeedback } from "@/lib/actions/general.action";
+import type { AgentProps, SavedMessage } from "@/types";
 
 enum CallStatus {
   INACTIVE = "INACTIVE",
@@ -16,10 +17,6 @@ enum CallStatus {
   FINISHED = "FINISHED",
 }
 
-interface SavedMessage {
-  role: "user" | "system" | "assistant";
-  content: string;
-}
 
 const Agent = ({
   userName,
@@ -96,6 +93,9 @@ const Agent = ({
         transcript: messages,
         feedbackId,
       });
+
+      console.log("success", success);
+      console.log("id", id);
 
       if (success && id) {
         router.push(`/interview/${interviewId}/feedback`);
