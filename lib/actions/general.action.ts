@@ -7,16 +7,21 @@ import { db } from "@/firebase/admin";
 import { feedbackSchema } from "@/constants";
 import type { 
   CreateFeedbackParams, 
+  Interview, 
   GetFeedbackByInterviewIdParams, 
-  GetLatestInterviewsParams,
-  Interview,
-  Feedback 
+  Feedback, 
+  GetLatestInterviewsParams 
 } from "@/types";
 
 export async function createFeedback(params: CreateFeedbackParams) {
   const { interviewId, userId, transcript, feedbackId } = params;
 
   try {
+    // Validate required parameters
+    if (!interviewId || !userId || !transcript || transcript.length === 0) {
+      throw new Error("Missing required parameters for feedback generation");
+    }
+
     const formattedTranscript = transcript
       .map(
         (sentence: { role: string; content: string }) =>
@@ -24,32 +29,36 @@ export async function createFeedback(params: CreateFeedbackParams) {
       )
       .join("");
 
-    console.log("Starting AI generation for feedback...");
-    console.log("Transcript length:", formattedTranscript.length);
-    console.log("Interview ID:", interviewId);
-    console.log("User ID:", userId);
+    if (!formattedTranscript.trim()) {
+      throw new Error("No valid transcript content to analyze");
+    }
 
     const { object } = await generateObject({
       model: google("gemini-2.0-flash-001"),
       schema: feedbackSchema,
       prompt: `
         You are an AI interviewer analyzing a mock interview. Your task is to evaluate the candidate based on structured categories. Be thorough and detailed in your analysis. Don't be lenient with the candidate. If there are mistakes or areas for improvement, point them out.
+        
         Transcript:
         ${formattedTranscript}
 
-        Please score the candidate from 0 to 100 in the following areas. Do not add categories other than the ones provided:
-        - **Communication Skills**: Clarity, articulation, structured responses.
-        - **Technical Knowledge**: Understanding of key concepts for the role.
-        - **Problem-Solving**: Ability to analyze problems and propose solutions.
-        - **Cultural & Role Fit**: Alignment with company values and job role.
-        - **Confidence & Clarity**: Confidence in responses, engagement, and clarity.
+        Please evaluate the candidate and provide:
+        1. A total score from 0-100
+        2. Individual scores (0-100) for these 5 categories in this exact order:
+           - Communication Skills: Clarity, articulation, structured responses
+           - Technical Knowledge: Understanding of key concepts for the role
+           - Problem-Solving: Ability to analyze problems and propose solutions
+           - Cultural & Role Fit: Alignment with company values and job role
+           - Confidence & Clarity: Confidence in responses, engagement, and clarity
+        3. A list of strengths
+        4. A list of areas for improvement
+        5. A final assessment summary
+
+        Return the response in the exact JSON structure required.
         `,
       system:
         "You are a professional interviewer analyzing a mock interview. Your task is to evaluate the candidate based on structured categories",
     });
-
-    console.log("AI generation completed successfully");
-    console.log("Generated object:", JSON.stringify(object, null, 2));
 
     const feedback = {
       interviewId: interviewId,
@@ -72,17 +81,25 @@ export async function createFeedback(params: CreateFeedbackParams) {
 
     await feedbackRef.set(feedback);
 
+    console.log("Feedback saved successfully:", {
+      feedbackId: feedbackRef.id,
+      interviewId,
+      userId,
+      totalScore: feedback.totalScore
+    });
+
     return { success: true, feedbackId: feedbackRef.id };
   } catch (error) {
     console.error("Error saving feedback:", error);
     console.error("Error details:", {
-      message: error instanceof Error ? error.message : 'Unknown error',
-      stack: error instanceof Error ? error.stack : undefined,
       interviewId,
       userId,
-      transcriptLength: transcript.length
+      transcriptLength: transcript?.length,
+      feedbackId,
+      errorMessage: error instanceof Error ? error.message : 'Unknown error',
+      errorStack: error instanceof Error ? error.stack : undefined
     });
-    return { success: false };
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
   }
 }
 

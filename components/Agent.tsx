@@ -17,7 +17,6 @@ enum CallStatus {
   FINISHED = "FINISHED",
 }
 
-
 const Agent = ({
   userName,
   userId,
@@ -41,7 +40,7 @@ const Agent = ({
       setCallStatus(CallStatus.FINISHED);
     };
 
-    const onMessage = (message: Message) => {
+    const onMessage = (message: any) => {
       if (message.type === "transcript" && message.transcriptType === "final") {
         const newMessage = { role: message.role, content: message.transcript };
         setMessages((prev) => [...prev, newMessage]);
@@ -86,21 +85,41 @@ const Agent = ({
 
     const handleGenerateFeedback = async (messages: SavedMessage[]) => {
       console.log("handleGenerateFeedback");
-
-      const { success, feedbackId: id } = await createFeedback({
-        interviewId: interviewId!,
-        userId: userId!,
-        transcript: messages,
+      console.log("Feedback generation params:", {
+        interviewId,
+        userId,
+        messagesLength: messages.length,
         feedbackId,
+        messages: messages.map(m => ({ role: m.role, contentLength: m.content.length }))
       });
 
-      console.log("success", success);
-      console.log("id", id);
+      // Ensure we have messages to process
+      if (!messages || messages.length === 0) {
+        console.error("No messages to generate feedback from");
+        alert("No interview transcript available for feedback generation");
+        router.push("/");
+        return;
+      }
 
-      if (success && id) {
-        router.push(`/interview/${interviewId}/feedback`);
-      } else {
-        console.log("Error saving feedback");
+      try {
+        const { success, feedbackId: id, error } = await createFeedback({
+          interviewId: interviewId!,
+          userId: userId!,
+          transcript: messages,
+          feedbackId,
+        });
+
+        if (success && id) {
+          console.log("Feedback generated successfully:", id);
+          router.push(`/interview/${interviewId}/feedback`);
+        } else {
+          console.error("Error saving feedback:", error);
+          alert(`Failed to generate feedback: ${error || 'Unknown error'}`);
+          router.push("/");
+        }
+      } catch (error) {
+        console.error("Unexpected error in handleGenerateFeedback:", error);
+        alert(`Unexpected error: ${error instanceof Error ? error.message : 'Unknown error'}`);
         router.push("/");
       }
     };
@@ -128,7 +147,7 @@ const Agent = ({
       let formattedQuestions = "";
       if (questions) {
         formattedQuestions = questions
-          .map((question) => `- ${question}`)
+          .map((question: string) => `- ${question}`)
           .join("\n");
       }
 
